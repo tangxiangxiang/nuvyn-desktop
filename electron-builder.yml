@@ -1,0 +1,29 @@
+appId: com.nuvyn.desktop
+productName: Nuvyn Desktop
+electronDist: node_modules/electron/dist
+directories:
+  output: release
+asar: true
+asarUnpack:
+  - out/backend.cjs
+  - out/migrations/**
+  - node_modules/**
+files:
+  - out/**
+  - package.json
+  - node_modules/**
+mac:
+  icon: public/app-icon.png
+  identity: null
+  target:
+    - target: dmg
+      arch: arm64
+    - target: zip
+      arch: arm64
+win:
+  icon: public/app-icon.png
+  target:
+    - target: nsis
+      arch: x64
+    - target: zip
+      arch: x64

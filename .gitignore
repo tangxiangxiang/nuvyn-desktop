@@ -1,0 +1,12 @@
+node_modules/
+out/
+release/
+coverage/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+.env*
+*.db
+*.db-*
+.nuvyn-master-key*

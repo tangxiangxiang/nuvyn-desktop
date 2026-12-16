@@ -1,0 +1,44 @@
+{
+  "name": "nuvyn-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "out/main.cjs",
+  "scripts": {
+    "dev": "npm run build && electron . --development",
+    "build": "npm run build:backend && npm run build:renderer && npm run build:electron",
+    "build:backend": "node scripts/build.mjs backend",
+    "build:renderer": "vite build",
+    "build:electron": "node scripts/build.mjs electron",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:smoke": "node scripts/smoke.mjs",
+    "pack": "npm run build && node scripts/prepare-electron.mjs && electron-builder --dir --publish never",
+    "dist": "npm run build && node scripts/prepare-electron.mjs && electron-builder --publish never",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "@types/better-sqlite3": "7.6.12",
+    "@types/node": "24.12.3",
+    "@vitejs/plugin-vue": "6.0.6",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "naive-ui": "2.45.3",
+    "typescript": "6.0.2",
+    "vite": "8.4.3",
+    "vitest": "4.1.12",
+    "vue": "3.5.47",
+    "vue-router": "4.4.5",
+    "vue-tsc": "3.2.8"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "description": "Local-first Nuvyn Desktop",
+  "author": "Nuvyn"
+}

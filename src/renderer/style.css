@@ -1,0 +1,34 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  color: var(--nuvyn-text-1);
+  background: var(--nuvyn-bg);
+  color-scheme: light;
+}
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; }
+.startup {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: #252526;
+  color: #e4e4e7;
+}
+.workspace { min-height: 100vh; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+aside { padding: 24px 16px; background: var(--nuvyn-surface-1); border-right: 1px solid var(--nuvyn-border); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; padding: 0 8px 28px; }
+nav, .planned { display: grid; gap: 4px; }
+nav button, .link { border: 0; border-radius: 8px; background: transparent; text-align: left; color: var(--nuvyn-text-2); padding: 10px 12px; }
+nav button.selected, nav button:hover { background: var(--nuvyn-accent-selected); color: var(--nuvyn-text-1); }
+.planned { margin: 24px 12px; gap: 12px; color: var(--nuvyn-text-3); font-size: 13px; }
+main { padding: 44px clamp(24px, 5vw, 80px); overflow: auto; }
+h1 { font-size: 28px; margin: 0 0 24px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+p { color: var(--nuvyn-text-2); }
+section { padding: 20px 0; border-bottom: 1px solid var(--nuvyn-divider); }
+.link { color: var(--nuvyn-accent); padding-left: 0; }
+:root[data-theme='dark'] .brand img { filter: brightness(0) invert(0.9); }
