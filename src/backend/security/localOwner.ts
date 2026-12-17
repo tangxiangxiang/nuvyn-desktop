@@ -19,7 +19,7 @@ async function createUnusablePasswordHash(): Promise<string> {
 }
 
 /** Preserve the upstream owner ID used by business records and Vault paths. */
-export async function ensureLocalOwner(db: Database, create: boolean): Promise<number> {
+export async function ensureLocalOwner(db: Database, create: boolean, allowInitializationResume = false): Promise<number> {
   const readOwner = () => db.prepare(`
     SELECT u.id FROM auth_instance ai JOIN users u ON u.id = ai.owner_user_id
     WHERE ai.id = 1 AND u.disabled = 0
@@ -29,6 +29,17 @@ export async function ensureLocalOwner(db: Database, create: boolean): Promise<n
     const id = readOwner()
     if (id === undefined) throw new Error('Local owner is missing or disabled')
     return id
+  }
+
+  if (allowInitializationResume) {
+    const existing = readOwner()
+    if (existing !== undefined) {
+      const users = db.prepare('SELECT count(*) FROM users').pluck().get() as number
+      const instances = db.prepare('SELECT count(*) FROM auth_instance').pluck().get() as number
+      const sessions = db.prepare('SELECT count(*) FROM auth_sessions').pluck().get() as number
+      if (users === 1 && instances === 1 && sessions === 0) return existing
+      throw new Error('Initialization owner state is inconsistent')
+    }
   }
 
   const passwordHash = await createUnusablePasswordHash()

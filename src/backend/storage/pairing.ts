@@ -197,13 +197,16 @@ export async function recoverStoragePairing(db: DatabaseT, vault: string, data: 
  * historical evidence, or complete the separate Owner enrollment workflow.
  * No UUID is created as a side effect of inspection. */
 export async function enrollStoragePairing(db: DatabaseT, vault: string, data: string, origin: PairingIdentity['origin'], checkpoint?: EnrollmentCheckpoint,
-  evidence?: { verifyFilesystem: () => Promise<void>; assertDatabaseUnchanged: () => void }) {
+  evidence?: { verifyFilesystem: () => Promise<void>; assertDatabaseUnchanged: () => void },
+  requestedIdentity?: PairingIdentity) {
   requireMigration(origin !== 'owner-enrolled' || evidence, 'storage-enrollment-evidence-required')
   vault = await realpath(vault)
   data = await realpath(data)
   separateRoots(vault, data)
   requireMigration((await inspectStoragePairing(db, vault)).state === 'unpaired', 'storage-pairing-not-unpaired')
-  const pending: Pending = { identity: { id: randomUUID(), origin }, expected: 'unpaired',
+  requireMigration(!requestedIdentity || isPairingIdentity(requestedIdentity) && requestedIdentity.origin === origin,
+    'storage-pairing-unverified')
+  const pending: Pending = { identity: requestedIdentity ?? { id: randomUUID(), origin }, expected: 'unpaired',
     vault: await captureDurableDirectoryIdentity(vault), data: await captureDurableDirectoryIdentity(data),
     database: await databaseGeneration(db, data) }
   await evidence?.verifyFilesystem()

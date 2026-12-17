@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdirSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -25,6 +25,7 @@ const backend = new Backend()
 let window: BrowserWindow | undefined
 let quitting = false
 let canQuit = false
+let logsDirectory = ''
 const index = path.join(__dirname, 'renderer', 'index.html')
 const backendRoot = () => app.isPackaged
   ? path.join(process.resourcesPath, 'app.asar.unpacked', 'out') : __dirname
@@ -41,7 +42,18 @@ function trusted(event: Electron.IpcMainInvokeEvent) {
 function installIpc() {
   ipcMain.handle('app:info', event => trusted(event)
     ? { ok: true, value: { name: app.getName(), version: app.getVersion() } } : invalid())
-  ipcMain.handle('app:status', event => trusted(event) ? { ok: true, value: backend.state } : invalid())
+  ipcMain.handle('app:status', event => trusted(event) ? backend.getStatus() : invalid())
+  ipcMain.handle('app:retry', async event => {
+    if (!trusted(event)) return invalid()
+    return backend.retry()
+  })
+  ipcMain.handle('app:open-logs', async event => {
+    if (!trusted(event) || !logsDirectory) return invalid()
+    try {
+      const error = await shell.openPath(logsDirectory)
+      return error ? { ok: false, error: { code: 'unavailable' } } : { ok: true, value: null }
+    } catch { return { ok: false, error: { code: 'unavailable' } } }
+  })
   ipcMain.handle('appearance:get', event => trusted(event) ? backend.request('appearance.get') : invalid())
   ipcMain.handle('appearance:set', (event, value: unknown) => {
     if (!trusted(event) || !isAppearance(value)) return invalid()
@@ -89,9 +101,11 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     const root = backendRoot()
     mkdirSync(app.getPath('userData'), { recursive: true, mode: 0o700 })
+    logsDirectory = path.join(app.getPath('userData'), 'logs')
+    backend.configureDiagnostics(logsDirectory, app.getVersion())
     installIpc()
     createWindow()
-    backend.start(path.join(root, 'backend.cjs'), app.getPath('userData'), path.join(root, 'migrations'))
+    backend.start(path.join(root, 'backend.cjs'), app.getPath('userData'), path.join(root, 'migrations'), app.getVersion())
   }).catch(() => {
     dialog.showErrorBox('Nuvyn Desktop', '无法启动应用，请检查数据目录权限后重试。')
     app.quit()

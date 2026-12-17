@@ -1,6 +1,6 @@
 # Nuvyn Desktop
 
-独立的本地单用户桌面应用。Phase 0 提供可运行的工作区、外观设置和 SQLite 基础。Note、Diary、Ledger、Board 的业务界面尚未移植。
+独立的本地单用户桌面应用。Phase 0 提供可运行的工作区、外观设置和 SQLite 基础。Phase 0.1 加固首次初始化恢复、SQLite 文件安全、密钥身份绑定、运行时诊断与 IPC 结果语义。Note、Diary、Ledger、Board 的业务界面尚未移植。
 
 ## 开发
 
@@ -36,5 +36,6 @@ npm run dist
 - [存储与密钥](docs/storage.md)
 - [上游兼容性审计](docs/upstream-compatibility.md)
 - [Phase 0 验收报告](docs/desktop-phase0-closure.md)
+- [Phase 0.1 Foundation Hardening 验收报告](docs/desktop-phase0.1-closure.md)
 
 本工程不依赖原 Nuvyn 仓库运行，也不启动 HTTP 服务。

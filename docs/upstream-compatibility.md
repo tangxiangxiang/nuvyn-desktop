@@ -67,11 +67,25 @@
 
 版本号不足以证明结构一致。桌面验证完整 DDL 指纹、完整性和外键。旧版本使用同一套历史迁移重建参考结构后比较，无法匹配时拒绝升级。上游 v67 特殊历史变体目前可能被保守拒绝，尚未完成兼容性验证。桌面额外要求密钥校验文件，直接复制上游数据库不能导入。
 
+Phase 0.1 的初始化意图将新实例 UUID 同时用于 Storage Pairing 和新式 Master Key HMAC 绑定。Stage 数据库、Data/Vault 根物理身份及受限文件清单共同构成恢复证据。Phase 0 原实例的 v1 固定上下文 HMAC 仍可验证，但不能验证 Key/Check 对实例身份的绑定；Desktop 保留原文件、记录 `master-key-binding-unverified`，不自动“升级”该证明。
+
+新库的 `schema_version`、首个历史 SQL migration 和版本 1 写入现在处于同一事务。后续 migration 的逐版本事务语义、全部历史 migration 文件、Schema 指纹与当前版本 68 不变。
+
 ## Owner 身份
 
 上游 `server/auth/service.ts` 通过 `auth_instance.owner_user_id` 定位 Owner，Diary 等表以 `users.id` 为外键。身份也参与 Diary 文件与加密访问边界。桌面首次启动在同一事务中创建 `users` 和 `auth_instance`，保留整数主键和上游哈希格式，重启检查现有 Owner。桌面不创建 `auth_sessions`。将实例迁回 Server 时如何为 Owner 建立可用登录凭据，须由迁移协议明确处理。当前不支持直接迁入或改写既有身份。
 
 Server → Desktop、Desktop → Server、Desktop → Desktop 均为后续工作。需验证完整实例清单、Vault 身份与文件、附件索引、Git 历史、密钥转移、认证表处理、运行时配置及目标版本。迁移时必须处理 WAL 和跨存储恢复，不能复制运行中的数据库主文件。
+
+## Phase 0.1 依赖安全状态
+
+2026-12-16 按锁文件核对直接依赖和打包链。生产运行时直接依赖只有 `better-sqlite3@13.0.2`；公开 Snyk 记录对该版本显示 0 项直接漏洞，但这不覆盖其间接依赖。Electron `45.7.0` 随应用打包。Vue、Naive UI、Vite、Vitest 属于前端构建/测试依赖；`electron-builder@26.18.0`、`app-builder-lib`、`@electron/rebuild` 和 node-gyp 属于打包工具链。
+
+锁文件解析得到 `tar@7.5.24`（经 `app-builder-lib` 和 `node-gyp`）及 `minimatch@10.2.6`。GitHub 当前 Advisory Database 将若干 `tar` 7.x 版本列为受影响，包含高危同步解包挂起和中危 PAX 文件混淆；已知修复版在 `tar` 8.x。electron-builder 26.18.x 仍声明 `tar@^7.5.7`，node-gyp 依赖链也尚未完全切到 tar 8。强制越过主版本范围会改变打包器依赖行为，本阶段没有盲目添加 override；影响限定在开发/安装/打包工具链，不是应用运行时直接依赖。记录参考 [GHSA-25mm-r35j-6hgm](https://github.com/advisories/GHSA-25mm-r35j-6hgm)、[GHSA-p96f-8xj2-g85p](https://github.com/advisories/GHSA-p96f-8xj2-g85p) 和 [electron-builder 依赖链跟踪](https://github.com/electron-userland/electron-builder/issues/10683)。
+
+Vite `8.4.3` 不在已核对的 `GHSA-p4f5-76q4-ffq7` 受影响范围内；该公告针对暴露到网络的开发服务器版本。Vite 在本项目中仅作构建工具。运行时 Electron 的单条 ASAR 校验公告已在 45.1.0 修复，当前锁定的 `45.7.0` 高于修复版本。参考 [Vite 公告](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)、[Electron 公告](https://github.com/electron/electron/security/advisories/GHSA-296p-m29w-w257) 和 [Electron 45.7.0 发布记录](https://github.com/electron/electron/releases/tag/v45.7.0)。
+
+本机 `npm audit --json` 因无法解析 `registry.npmjs.org` 而未能刷新完整清单；因此本报告不声称当前全量审计为零。Phase 0 的历史报告记录当时 `npm audit --omit=dev` 为 0 项，该旧结果不作为本次当前审计结果。
 
 ## Git 分发
 
